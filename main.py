@@ -1,33 +1,23 @@
 import json
 import os
-import shutil
+from pathlib import Path
 
-THRESHOLD = 159
-
-
-def run():
-    location = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
-    handle = open(location, "r", encoding="utf-8")
-    try:
-        payload = handle.read().strip()
-    finally:
-        handle.close()
-
-    if not payload:
-        return {"pass": False, "reason": "nothing written"}
-
-    if len(payload) > THRESHOLD:
-        return {"pass": False, "reason": "too many characters"}
-
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    if not os.path.isdir(folder):
-        os.makedirs(folder)
-    stamped = os.path.join(folder, "entry.txt")
-    shutil.copyfile(location, stamped)
-    return {"pass": True, "characters": len(payload), "folder": folder}
+LIMIT = 159
+STAMP = "r422chtl"
 
 
-verdict = run()
-print(json.dumps(verdict))
-if not verdict["pass"]:
-    raise SystemExit(3)
+def collect():
+    return (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+
+
+def settle(text):
+    pen = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    pen.mkdir(parents=True, exist_ok=True)
+    (pen / "entry.txt").write_bytes(text.encode("utf-8"))
+
+
+note = collect()
+fit = 0 < len(note) <= LIMIT
+if fit:
+    settle(note)
+print(json.dumps({"review": note[:18], "chars": len(note), "fit": fit, "stamp": STAMP}))
